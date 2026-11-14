@@ -4,9 +4,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Link } from "expo-router";
 import AudioPlayer from "@/components/AudioPlayer";
 import SiteLogo from "@/components/SiteLogo";
+import { fallbackDemos, getDemos, useContent } from "@/lib/content";
 import { BREAKPOINT_LG, BREAKPOINT_MD } from "@/lib/site";
-
-const demos = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, title: `Demo ${String(i + 1).padStart(2, "0")}` }));
 
 const nav = [
   { label: "Lyrics" },
@@ -40,6 +39,7 @@ function DemoCard({ id, title, width }: { id: number; title: string; width: numb
 
 export default function Music() {
   const { width, height } = useWindowDimensions();
+  const demos = useContent(getDemos, fallbackDemos);
   const md = width >= BREAKPOINT_MD;
   const pad = md ? 48 : 24;
   const cols = width >= BREAKPOINT_LG ? 3 : width >= 640 ? 2 : 1;
@@ -70,7 +70,7 @@ export default function Music() {
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap, marginTop: 64 }}>
             {demos.map((d) => (
-              <DemoCard key={d.id} {...d} width={cardWidth} />
+              <DemoCard key={d.id} id={d.id} title={d.title} width={cardWidth} />
             ))}
           </View>
         </View>

@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Daniel Livingstone Manka — Portfolio
 
-## Getting Started
+One codebase for the website and the iOS/Android app, built with React Native + Expo (Expo Router),
+with Supabase for content. Node.js is only needed to run the tooling.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run web      # website in the browser
+npm run ios      # iOS simulator
+npm run android  # Android emulator
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Supabase (content)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Create a project at supabase.com and run `supabase/migrations/0001_portfolio_content.sql` in the SQL Editor.
+   It creates `demos`, `projects` and `skills` tables that anyone can read and nobody can change from the app.
+2. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+   (public anon key only — never the service-role key).
+3. Add rows in the Supabase Table Editor. Pages show built-in content until a table has rows.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Build and deploy
 
-## Learn More
+```bash
+npm run build:preview      # EAS Build (internal test build)
+npm run build:production   # EAS Build (store build)
+npm run deploy:web         # export the site and deploy with EAS Hosting
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run `npx eas-cli login` and `npx eas-cli init` once first. For cloud builds, add the two Supabase
+variables in EAS as environment variables (`.env` is not uploaded).

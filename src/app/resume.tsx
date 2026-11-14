@@ -1,6 +1,7 @@
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Link } from "expo-router";
 import SiteLogo from "@/components/SiteLogo";
+import { getProjects, getSkills, useContent } from "@/lib/content";
 import { BREAKPOINT_MD, site } from "@/lib/site";
 
 const nav = ["About", "Skills", "Contact"];
@@ -15,6 +16,8 @@ const details = [
 export default function Resume() {
   const { width, height } = useWindowDimensions();
   const md = width >= BREAKPOINT_MD;
+  const projects = useContent(getProjects, []);
+  const skills = useContent(getSkills, []);
 
   const sidebar = (
     <View style={[styles.sidebar, md && { position: "absolute", left: 0, top: 0, bottom: 0, width: 240 }]}>
@@ -60,6 +63,31 @@ export default function Resume() {
               writes and produces my own songs. I bring the same craft to both: clean structure, attention to detail,
               and a focus on how people actually experience the work.
             </Text>
+
+            {projects.length > 0 && (
+              <View style={{ gap: 16 }}>
+                <Text style={styles.aboutTitle}>Projects</Text>
+                {projects.map((p) => (
+                  <Pressable key={p.id} disabled={!p.url} onPress={() => p.url && Linking.openURL(p.url).catch(() => {})}>
+                    <Text style={styles.projectTitle}>{p.title}</Text>
+                    {p.description ? <Text style={styles.dd}>{p.description}</Text> : null}
+                  </Pressable>
+                ))}
+              </View>
+            )}
+
+            {skills.length > 0 && (
+              <View style={{ gap: 16 }}>
+                <Text style={styles.aboutTitle}>Skills</Text>
+                <View style={styles.chips}>
+                  {skills.map((s) => (
+                    <Text key={s.id} style={styles.chip}>
+                      {s.name}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            )}
           </View>
         </View>
       </ScrollView>
@@ -86,4 +114,7 @@ const styles = StyleSheet.create({
   dt: { fontSize: 14, fontWeight: "700", textTransform: "uppercase", color: "#000" },
   dd: { fontSize: 14, color: "#525252" },
   body: { fontSize: 16, lineHeight: 26, color: "#404040" },
+  projectTitle: { fontSize: 16, fontWeight: "700", color: "#000", marginBottom: 2 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { backgroundColor: "#facc15", paddingHorizontal: 12, paddingVertical: 6, fontSize: 13, fontWeight: "700", color: "#000" },
 });
