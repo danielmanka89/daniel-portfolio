@@ -1,59 +1,86 @@
-"use client";
-
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { useAudioPlayer, useAudioPlayerStatus, type AudioSource } from "expo-audio";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export default function AudioPlayer({ src, title }: { src: string; title: string }) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+type ViewProps = {
+  title: string;
+  ready: boolean;
+  playing?: boolean;
+  time?: number;
+  duration?: number;
+  onToggle?: () => void;
+  onSeek?: (fraction: number) => void;
+};
 
-  const toggle = () => {
-    const el = audio.current;
-    if (!el) return;
-    if (el.paused) el.play().catch(() => setPlaying(false));
-    else el.pause();
-  };
-
-  const seek = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = audio.current;
-    if (!el || !duration) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    el.currentTime = ((e.clientX - rect.left) / rect.width) * duration;
-  };
-
+function PlayerView({ title, ready, playing = false, time = 0, duration = 0, onToggle, onSeek }: ViewProps) {
+  const [barWidth, setBarWidth] = useState(0);
   return (
-    <div className="flex items-center gap-5 rounded-full border border-orange-400/40 bg-orange-950/40 p-3 pr-6">
-      <audio
-        ref={audio}
-        src={src}
-        preload="metadata"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-      />
-      <button
-        onClick={toggle}
-        aria-label={playing ? "Pause" : "Play"}
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-orange-400 text-lg text-black transition-transform hover:scale-105"
-      >
-        {playing ? "❚❚" : "▶"}
-      </button>
-      <div className="flex-1">
-        <p className="mb-2 text-sm font-bold uppercase tracking-widest text-orange-200">{title}</p>
-        <div onClick={seek} className="h-1 cursor-pointer rounded-full bg-white/15">
-          <div
-            className="h-full rounded-full bg-orange-400"
-            style={{ width: duration ? `${(time / duration) * 100}%` : "0%" }}
-          />
-        </div>
-      </div>
-      <span className="font-mono text-xs text-orange-200/70">
+    <View style={[styles.wrap, !ready && { opacity: 0.6 }]}>
+      <Pressable onPress={onToggle} accessibilityLabel={playing ? "Pause" : "Play"} style={styles.play}>
+        <Text style={styles.playText}>{playing ? "❚❚" : "▶"}</Text>
+      </Pressable>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>{ready ? title : `${title} — coming soon`}</Text>
+        <Pressable
+          onLayout={(e: LayoutChangeEvent) => setBarWidth(e.nativeEvent.layout.width)}
+          onPress={(e) => barWidth && onSeek?.(Math.max(0, Math.min(1, e.nativeEvent.locationX / barWidth)))}
+          style={styles.track}
+        >
+          <View style={[styles.fill, { width: duration ? `${(time / duration) * 100}%` : "0%" }]} />
+        </Pressable>
+      </View>
+      <Text style={styles.time}>
         {fmt(time)} / {fmt(duration)}
-      </span>
-    </div>
+      </Text>
+    </View>
   );
 }
+
+// The audio engine only exists in a real browser/device, so it is mounted after first render
+// (the static web export renders pages in Node, where there is no audio).
+function ActivePlayer({ source, title }: { source: AudioSource; title: string }) {
+  const player = useAudioPlayer(source);
+  const status = useAudioPlayerStatus(player);
+  const duration = status.duration ?? 0;
+  return (
+    <PlayerView
+      title={title}
+      ready
+      playing={status.playing}
+      time={status.currentTime ?? 0}
+      duration={duration}
+      onToggle={() => (status.playing ? player.pause() : player.play())}
+      onSeek={(f) => duration && player.seekTo(f * duration)}
+    />
+  );
+}
+
+// `source` is null until the audio file is added (see src/app/music.tsx).
+export default function AudioPlayer({ source, title }: { source: AudioSource | null; title: string }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!source || !mounted) return <PlayerView title={title} ready={source != null} />;
+  return <ActivePlayer source={source} title={title} />;
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 20,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(251,146,60,0.4)",
+    backgroundColor: "rgba(67,20,7,0.4)",
+    padding: 12,
+    paddingRight: 24,
+  },
+  play: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#fb923c", alignItems: "center", justifyContent: "center" },
+  playText: { fontSize: 18, color: "#000" },
+  title: { marginBottom: 8, fontSize: 14, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", color: "#fed7aa" },
+  track: { height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.15)", justifyContent: "center" },
+  fill: { height: "100%", borderRadius: 2, backgroundColor: "#fb923c" },
+  time: { fontFamily: "monospace", fontSize: 12, color: "rgba(254,215,170,0.7)" },
+});

@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+/ios
+/android
+.metro-health-check*
+
+# keep the committed template
+!.env.example

@@ -1,26 +1,32 @@
-import Link from "next/link";
+import { Image } from "expo-image";
+import { Link } from "expo-router";
+import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
+import { BREAKPOINT_MD } from "@/lib/site";
 
-// Logo + menu share the top-right corner on every page. The animated SVG is loaded with a plain <img>
-// so its built-in CSS/SMIL animation runs untouched. The logo is drawn for dark backgrounds,
-// so on light sections it sits in a #111111 box.
+// Logo + menu share the top-right corner on every page. The logo is drawn for dark backgrounds,
+// so on light sections it sits in a #111111 box. On web the animated SVG is loaded by URL so its
+// built-in SMIL animation keeps running; native shows the bundled SVG.
+const nativeLogo = require("../../assets/logo/dlm-logo-animated.svg");
+
 export default function SiteLogo({ onLight = false, children }: { onLight?: boolean; children?: React.ReactNode }) {
+  const { width } = useWindowDimensions();
+  const wide = width >= BREAKPOINT_MD;
+  const h = wide ? 64 : 48;
+  const source = Platform.OS === "web" ? { uri: "/logo/dlm-logo-animated.svg" } : nativeLogo;
+
   return (
-    <div className="absolute right-6 top-6 z-30 flex items-center gap-5 md:right-12 md:gap-10">
-      {children && (
-        <nav className="flex items-center gap-4 text-[10px] font-semibold uppercase tracking-[0.2em] md:gap-8 md:text-xs">
-          {children}
-        </nav>
-      )}
-      <Link href="/" aria-label="Daniel Livingstone Manka — home" className={`site-logo shrink-0 ${onLight ? "bg-[#111111] p-3" : ""}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/logo/dlm-logo-animated.svg"
-          alt="Daniel Livingstone Manka"
-          width={640}
-          height={352}
-          className="block h-12 w-auto md:h-16"
-        />
+    <View style={[styles.wrap, { right: wide ? 48 : 24, gap: wide ? 40 : 20 }]} pointerEvents="box-none">
+      {children}
+      <Link href="/" accessibilityLabel="Daniel Livingstone Manka — home">
+        <View style={onLight ? styles.box : undefined}>
+          <Image source={source} style={{ height: h, width: h * (640 / 352) }} contentFit="contain" />
+        </View>
       </Link>
-    </div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  wrap: { position: "absolute", top: 24, zIndex: 30, flexDirection: "row", alignItems: "center" },
+  box: { backgroundColor: "#111111", padding: 12 },
+});
