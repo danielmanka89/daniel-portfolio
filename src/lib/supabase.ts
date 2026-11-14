@@ -7,27 +7,28 @@ import { AppState, Platform } from "react-native";
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-if (!url || !anonKey) {
-  throw new Error(
-    "Missing Supabase env vars. Copy .env.example to .env and set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.",
-  );
-}
+// True once EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY are set in .env
+// (and, for EAS cloud builds, in the EAS environment variables).
+export const supabaseConfigured = Boolean(url && anonKey);
 
 // The static web export renders pages in Node, where there is no browser storage, so only persist
 // the session when running in a real browser or on a device.
 const canPersist = Platform.OS !== "web" || typeof window !== "undefined";
 
-export const supabase = createClient(url, anonKey, {
-  auth: {
-    storage: canPersist ? AsyncStorage : undefined,
-    autoRefreshToken: true,
-    persistSession: canPersist,
-    detectSessionInUrl: Platform.OS === "web" && canPersist,
-  },
-});
+// `null` when the keys are missing, so screens can show a setup hint instead of crashing.
+export const supabase = supabaseConfigured
+  ? createClient(url!, anonKey!, {
+      auth: {
+        storage: canPersist ? AsyncStorage : undefined,
+        autoRefreshToken: true,
+        persistSession: canPersist,
+        detectSessionInUrl: Platform.OS === "web" && canPersist,
+      },
+    })
+  : null;
 
 // On phones, only refresh tokens while the app is in the foreground.
-if (Platform.OS !== "web") {
+if (supabase && Platform.OS !== "web") {
   AppState.addEventListener("change", (state) => {
     if (state === "active") supabase.auth.startAutoRefresh();
     else supabase.auth.stopAutoRefresh();
